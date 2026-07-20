@@ -107,6 +107,31 @@ export class AssetMediaController {
     await sendFile(res, next, () => this.service.downloadOriginal(auth, id, dto), this.logger);
   }
 
+  @Get(':id/jpeg')
+  @Authenticated({ permission: Permission.AssetDownload, sharedLink: true })
+  @Endpoint({
+    summary: 'Download asset as JPEG',
+    description: 'Converts the specified image asset to JPEG and downloads it.',
+    history: new HistoryBuilder().added('v3'),
+  })
+  async downloadAssetAsJpeg(
+    @Auth() auth: AuthDto,
+    @Param() { id }: UUIDParamDto,
+    @Query() dto: AssetDownloadOriginalDto,
+    @Res() res: Response,
+  ) {
+    const jpeg = await this.service.downloadJpeg(auth, id, dto);
+
+    res.set({
+      'Content-Type': 'image/jpeg',
+      'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(jpeg.fileName)}`,
+      'Content-Length': jpeg.buffer.length.toString(),
+      'Cache-Control': 'private, no-cache, no-transform',
+    });
+
+    res.send(jpeg.buffer);
+  }
+
   @Get(':id/thumbnail')
   @FileResponse()
   @Authenticated({ permission: Permission.AssetView, sharedLink: true })

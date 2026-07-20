@@ -127,6 +127,13 @@ export const getAssetActions = ($t: MessageFormatter, asset: AssetResponseDto & 
     onAction: () => handleDownloadAsset(asset, { edited: false }),
   };
 
+  const DownloadJpeg: ActionItem = {
+    title: 'Download as JPG',
+    icon: mdiDownloadBox,
+    $if: () => !!authUser && asset.type === AssetTypeEnum.Image,
+    onAction: () => handleDownloadAssetAsJpeg(asset),
+  };
+
   const SharedLinkDownload: ActionItem = {
     ...Download,
     $if: () => isOwner || !!sharedLink?.allowDownload,
@@ -301,6 +308,7 @@ export const getAssetActions = ($t: MessageFormatter, asset: AssetResponseDto & 
     Share,
     Download,
     DownloadOriginal,
+    DownloadJpeg,
     SharedLinkDownload,
     Offline,
     Info,
@@ -324,6 +332,23 @@ export const getAssetActions = ($t: MessageFormatter, asset: AssetResponseDto & 
     RegenerateThumbnailJob,
     TranscodeVideoJob,
   };
+};
+
+export const handleDownloadAssetAsJpeg = async (asset: AssetResponseDto) => {
+  const $t = await getFormatter();
+  const filename = `${asset.originalFileName.replace(/\.[^.]+$/, '')}.jpg`;
+
+  try {
+    toastManager.primary($t('downloading_asset_filename', { values: { filename } }));
+
+    const search = new URLSearchParams({
+      edited: 'true',
+    });
+
+    downloadUrl(`/api/assets/${asset.id}/jpeg?${search.toString()}`, filename);
+  } catch (error) {
+    handleError(error, $t('errors.error_downloading', { values: { filename } }));
+  }
 };
 
 export const handleDownloadAsset = async (asset: AssetResponseDto, { edited }: { edited: boolean }) => {

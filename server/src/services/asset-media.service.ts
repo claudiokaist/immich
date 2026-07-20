@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { extname } from 'node:path';
 import sanitize from 'sanitize-filename';
+import sharp from 'sharp';
 import { StorageCore } from 'src/cores/storage.core';
 import { AuthSharedLink } from 'src/database';
 import {
@@ -242,6 +243,52 @@ export class AssetMediaService extends BaseService {
       contentType: mimeTypes.lookup(path),
       cacheControl: CacheControl.PrivateWithCache,
     });
+  }
+
+  async downloadJpeg(
+    auth: AuthDto,
+    id: string,
+    dto: AssetDownloadOriginalDto,
+  ): Promise<{ buffer: Buffer; fileName: string }> {
+    await this.requireAccess({ auth, permission: Permission.AssetDownload, ids: [id] });
+
+    if (auth.sharedLink) {
+      dto.edited = true;
+    }
+
+    const { originalPath, originalFileName, editedPath } = await this.assetRepository.getForOriginal(
+      id,
+      dto.edited ?? false,
+    );
+
+    const inputPath = editedPath ?? originalPath;
+    if (!inputPath) {
+      throw new NotFoundException('Asset file not found');
+    }
+
+    try {
+      const buffer = await sharp(inputPath, {
+        failOn: 'error',
+        limitInputPixels: false,
+        unlimited: true,
+      })
+        .rotate()
+        .withMetadata()
+        .jpeg({
+          quality: 94,
+          chromaSubsampling: '4:4:4',
+          progressive: true,
+        })
+        .toBuffer();
+
+      return {
+        buffer,
+        fileName: `${getFileNameWithoutExtension(originalFileName)}.jpg`,
+      };
+    } catch (error: any) {
+      this.logger.error(`Unable to convert asset ${id} to JPEG: ${error}`, error?.stack);
+      throw new BadRequestException('Unable to convert this asset to JPEG');
+    }
   }
 
   async viewThumbnail(
