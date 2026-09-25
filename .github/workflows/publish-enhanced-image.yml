@@ -61,8 +61,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/claudiokaist/immich-server:${{ steps.image.outputs.tag }}
-            ghcr.io/claudiokaist/immich-server:latest-enhanced
+            ghcr.io/dreamteclabs/immich-server:${{ steps.image.outputs.tag }}
+            ghcr.io/dreamteclabs/immich-server:latest-enhanced
           build-args: |
             BUILD_ID=${{ github.run_id }}
             BUILD_IMAGE=${{ steps.image.outputs.tag }}
@@ -83,7 +83,7 @@ jobs:
             echo "## Immich Enhanced image published"
             echo
             echo '```text'
-            echo "ghcr.io/claudiokaist/immich-server:${{ steps.image.outputs.tag }}"
+            echo "ghcr.io/dreamteclabs/immich-server:${{ steps.image.outputs.tag }}"
             echo '```'
             echo
             echo "Source commit: \`${{ github.sha }}\`"
